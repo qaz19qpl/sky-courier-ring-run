@@ -33,7 +33,7 @@ function makeReadable(dir: string): void {
 copyTree("game");
 copyTree("screenshots");
 
-const dossier = buildDossier(root, {
+const dossier = buildDossier(output, {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
   game_max_files: 993,
@@ -41,5 +41,11 @@ const dossier = buildDossier(root, {
   game_path_max_bytes: 1000,
 });
 writeFileSync(join(output, "dossier.json"), dossier);
-makeReadable(output);
+// Normalise modes on everything we wrote, but never chmod the output
+// directory itself: the grader owns /output, so chmod on it is EPERM.
+for (const entry of readdirSync(output, { withFileTypes: true })) {
+  const path = join(output, entry.name);
+  if (entry.isDirectory()) makeReadable(path);
+  else chmodSync(path, 0o644);
+}
 console.log(`Sky Courier handed in: game, screenshots and dossier.json (${dossier.length} bytes) in ${output}`);
